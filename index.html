@@ -555,8 +555,27 @@ document.getElementById('subir').onsubmit=async e=>{e.preventDefault();
  const d=Object.fromEntries(new FormData(e.target));const lector=new FileReader();
  lector.onload=async()=>{const r=await fetch('/api/fotos',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({titulo:d.titulo,serie:d.serie,imagen:lector.result})});
-  document.getElementById('estado').textContent=r.ok?'Foto subida ✔':'Error al subir';};
+  document.getElementById('estado').textContent=r.ok?'Foto subida ✔':'Error al subir'; if(r.ok) cargarSubidas();};
  lector.readAsDataURL(d.foto);};
+</script>
+
+<script>
+async function cargarSubidas(){
+  try{
+    const fotos=await(await fetch('/api/fotos')).json();
+    const galeria=document.getElementById('gallery'); if(!galeria) return;
+    fotos.filter(f=>f.imagen).forEach(f=>{
+      const btn=document.createElement('button'); btn.type='button'; btn.className='card';
+      btn.dataset.serie={'Mar':'mar','Cielo':'cielo','Detalles':'detalles','Ciudad y noche':'ciudad'}[f.serie]||'mar';
+      btn.innerHTML='<img alt=""><span class="card-caption"><span></span><strong></strong></span>';
+      btn.querySelector('img').src=f.imagen;
+      btn.querySelector('.card-caption span').textContent=f.serie.toUpperCase();
+      btn.querySelector('strong').textContent=f.titulo;
+      galeria.prepend(btn);
+    });
+  }catch(e){}
+}
+cargarSubidas();
 </script>
 </body>
 </html>
