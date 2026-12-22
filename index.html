@@ -538,5 +538,25 @@
           if(dx<-60&&i<2)ir(orden[i+1]); if(dx>60&&i>0)ir(orden[i-1]); x0=null;},{passive:true});
         ir('inicio');
       </script>
-  </body>
+  
+
+<div id="panel-subir" style="position:fixed;right:1rem;bottom:1rem;z-index:80;background:rgba(16,13,38,.92);color:#f7f1e2;border:1px solid rgba(240,176,78,.6);border-radius:1rem;padding:1rem;max-width:320px;font-family:system-ui">
+  <strong>📸 Subir una foto</strong>
+  <form id="subir" style="display:grid;gap:.5rem;margin-top:.6rem">
+    <input name="titulo" placeholder="Título de la foto" required>
+    <select name="serie"><option>Mar</option><option>Cielo</option><option>Detalles</option><option>Ciudad y noche</option></select>
+    <input name="foto" type="file" accept="image/*" required>
+    <button>Subir foto</button>
+    <span id="estado"></span>
+  </form>
+</div>
+<script>
+document.getElementById('subir').onsubmit=async e=>{e.preventDefault();
+ const d=Object.fromEntries(new FormData(e.target));const lector=new FileReader();
+ lector.onload=async()=>{const r=await fetch('/api/fotos',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({titulo:d.titulo,serie:d.serie,imagen:lector.result})});
+  document.getElementById('estado').textContent=r.ok?'Foto subida ✔':'Error al subir';};
+ lector.readAsDataURL(d.foto);};
+</script>
+</body>
 </html>

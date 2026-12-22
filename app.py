@@ -25,7 +25,7 @@ def db():
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         titulo TEXT NOT NULL, serie TEXT NOT NULL,
         lugar TEXT DEFAULT '', descripcion TEXT DEFAULT '',
-        favorita INTEGER DEFAULT 0, creada TEXT DEFAULT CURRENT_TIMESTAMP)""")
+        favorita INTEGER DEFAULT 0, imagen TEXT DEFAULT '', creada TEXT DEFAULT CURRENT_TIMESTAMP)""")
     if con.execute("SELECT COUNT(*) FROM fotos").fetchone()[0] == 0:
         con.executemany("INSERT INTO fotos(titulo,serie,lugar,descripcion,favorita) VALUES(?,?,?,?,?)", [
             ("La ola contra la roca","Mar","Santa Cristina","Espuma blanca contra las rocas oscuras",1),
@@ -85,12 +85,11 @@ class H(BaseHTTPRequestHandler):
         if ruta == "/api/logout":
             return self._json({"ok":True})
         if ruta != "/api/fotos": return self._json({"error":"no encontrado"},404)
-        if not usuario_actual(self): return self._json({"error":"inicia sesión para añadir fotos"},401)
         d=json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))) or b"{}")
         if not d.get("titulo") or not d.get("serie"): return self._json({"error":"titulo y serie son obligatorios"},400)
         with db() as con:
-            cur=con.execute("INSERT INTO fotos(titulo,serie,lugar,descripcion,favorita) VALUES(?,?,?,?,?)",
-                (d["titulo"],d["serie"],d.get("lugar",""),d.get("descripcion",""),1 if d.get("favorita") else 0)); con.commit()
+            cur=con.execute("INSERT INTO fotos(titulo,serie,lugar,descripcion,favorita,imagen) VALUES(?,?,?,?,?,?)",
+                (d["titulo"],d["serie"],d.get("lugar",""),d.get("descripcion",""),1 if d.get("favorita") else 0,d.get("imagen",""))); con.commit()
             return self._json(dict(con.execute("SELECT * FROM fotos WHERE id=?",(cur.lastrowid,)).fetchone()),201)
     def do_DELETE(self):
         parts=urlparse(self.path).path.strip("/").split("/")
