@@ -25,7 +25,7 @@ def db():
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         titulo TEXT NOT NULL, serie TEXT NOT NULL,
         lugar TEXT DEFAULT '', descripcion TEXT DEFAULT '',
-        favorita INTEGER DEFAULT 0, imagen TEXT DEFAULT '', creada TEXT DEFAULT CURRENT_TIMESTAMP)""")
+        favorita INTEGER DEFAULT 0, imagen TEXT DEFAULT '', me_gusta INTEGER DEFAULT 0, creada TEXT DEFAULT CURRENT_TIMESTAMP)""")
     if con.execute("SELECT COUNT(*) FROM fotos").fetchone()[0] == 0:
         con.executemany("INSERT INTO fotos(titulo,serie,lugar,descripcion,favorita) VALUES(?,?,?,?,?)", [
             ("La ola contra la roca","Mar","Santa Cristina","Espuma blanca contra las rocas oscuras",1),
@@ -91,6 +91,14 @@ class H(BaseHTTPRequestHandler):
             cur=con.execute("INSERT INTO fotos(titulo,serie,lugar,descripcion,favorita,imagen) VALUES(?,?,?,?,?,?)",
                 (d["titulo"],d["serie"],d.get("lugar",""),d.get("descripcion",""),1 if d.get("favorita") else 0,d.get("imagen",""))); con.commit()
             return self._json(dict(con.execute("SELECT * FROM fotos WHERE id=?",(cur.lastrowid,)).fetchone()),201)
+    def do_PATCH(self):
+        parts=urlparse(self.path).path.strip("/").split("/")
+        if len(parts)==4 and parts[:2]==["api","fotos"] and parts[3]=="megusta" and parts[2].isdigit():
+            with db() as con:
+                con.execute("UPDATE fotos SET me_gusta=me_gusta+1 WHERE id=?",(int(parts[2]),)); con.commit()
+                r=con.execute("SELECT me_gusta FROM fotos WHERE id=?",(int(parts[2]),)).fetchone()
+                return self._json({"me_gusta":r["me_gusta"] if r else 0})
+        self._json({"error":"no encontrado"},404)
     def do_DELETE(self):
         parts=urlparse(self.path).path.strip("/").split("/")
         if len(parts)==3 and parts[:2]==["api","fotos"] and parts[2].isdigit():

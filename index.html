@@ -543,7 +543,12 @@ async function cargarSubidas(){
       btn.querySelector('img').src=f.imagen;
       btn.querySelector('.card-caption span').textContent=f.serie.toUpperCase();
       btn.querySelector('strong').textContent=f.titulo;
-      galeria.prepend(btn);
+      const like=document.createElement('button'); like.type='button';
+      like.textContent='❤️ Me gusta · '+(f.me_gusta||0);
+      like.style.cssText='margin:.4rem 0;padding:.4rem .8rem;border-radius:999px;cursor:pointer';
+      like.onclick=async()=>{const r=await(await fetch('/api/fotos/'+f.id+'/megusta',{method:'PATCH'})).json();
+        like.textContent='❤️ Me gusta · '+r.me_gusta;};
+      const caja=document.createElement('div'); caja.append(btn,like); galeria.prepend(caja);
     });
   }catch(e){}
 }
