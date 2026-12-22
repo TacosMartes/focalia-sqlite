@@ -1,0 +1,35 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Focalia Photo Manager</title>
+<style>body{font-family:system-ui;margin:2rem auto;max-width:760px;padding:0 1rem;background:#10131c;color:#f2ead8}
+input,select,button{padding:.55rem;border-radius:.6rem;border:1px solid #444;background:#1b2030;color:inherit}
+button{background:#e8a33d;color:#241a05;font-weight:700;cursor:pointer}.card{background:#1b2030;border-radius:1rem;padding:1rem;margin:.7rem 0}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0}small{color:#b9b3d4}</style></head>
+<body><h1>📸 Focalia Photo Manager</h1><p id="stats"></p>
+<div class="row"><input id="q" placeholder="Buscar por título o lugar…">
+<select id="serie"><option value="">Todas las series</option><option>Mar</option><option>Cielo</option><option>Detalles</option><option>Ciudad y noche</option></select></div>
+<form id="login" class="row"><input name="usuario" placeholder="Usuario" required>
+<input name="clave" type="password" placeholder="Contraseña" required><button>Iniciar sesión</button>
+<span id="quien"></span></form>
+<form id="f" hidden class="row"><input name="titulo" placeholder="Título" required>
+<select name="serie"><option>Mar</option><option>Cielo</option><option>Detalles</option><option>Ciudad y noche</option></select>
+<input name="lugar" placeholder="Lugar"><label><input type="checkbox" name="favorita"> Favorita</label>
+<button>Añadir foto</button></form><div id="lista"></div>
+<script>
+const $=id=>document.getElementById(id);
+async function cargar(){const p=new URLSearchParams({q:$('q').value,serie:$('serie').value});
+ const fotos=await(await fetch('/api/fotos?'+p)).json();const s=await(await fetch('/api/stats')).json();
+ $('stats').textContent=`${s.total} fotos · ${s.favoritas} favoritas · `+s.por_serie.map(x=>`${x.serie}: ${x.n}`).join(' · ');
+ $('lista').innerHTML=fotos.map(f=>`<div class="card"><strong>${f.favorita?'⭐ ':''}${f.titulo}</strong>
+ <small>${f.serie} · ${f.lugar||'—'}</small><p>${f.descripcion||''}</p>
+ <button onclick="borrar(${f.id})">Borrar</button></div>`).join('')||'<p>Sin resultados.</p>';}
+async function borrar(id){await fetch('/api/fotos/'+id,{method:'DELETE'});cargar();}
+$('q').oninput=$('serie').onchange=cargar;
+$('f').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ d.favorita=!!d.favorita;await fetch('/api/fotos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+ e.target.reset();cargar();};
+$('login').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+ if(r.ok){$('quien').textContent='Hola, '+d.usuario;$('f').hidden=false;}else alert('Usuario o clave incorrectos');};
+cargar();
+</script></body></html>
